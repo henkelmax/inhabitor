@@ -1,16 +1,15 @@
 package de.maxhenkel.inhabitor.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import de.maxhenkel.inhabitor.Inhabitor;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.*;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
@@ -19,18 +18,19 @@ public class InhabitorCommands {
     public static final String INHABITOR_COMMAND = "inhabitor";
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        LiteralArgumentBuilder<CommandSourceStack> literalBuilder = Commands.literal(INHABITOR_COMMAND).requires(stack -> stack.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(Inhabitor.CONFIG.inhabitorCommandPermissionLevel.get()))));
+        LiteralArgumentBuilder<CommandSourceStack> literalBuilder = Commands.literal(INHABITOR_COMMAND)
+                .requires(new PermissionProviderCheck<>(new PermissionCheck.Require(new Permission.HasCommandLevel(PermissionLevel.byId(Inhabitor.CONFIG.inhabitorCommandPermissionLevel.get())))));
 
         literalBuilder.then(Commands.literal("add")
                 .then(Commands.argument("from", ColumnPosArgument.columnPos())
                         .then(Commands.argument("to", ColumnPosArgument.columnPos())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(1, Integer.MAX_VALUE))
+                                .then(Commands.argument("amount", IntegerArgument.integer(1, Integer.MAX_VALUE))
                                         .executes(context -> addInhabitedTime(context, true))))));
 
         literalBuilder.then(Commands.literal("set")
                 .then(Commands.argument("from", ColumnPosArgument.columnPos())
                         .then(Commands.argument("to", ColumnPosArgument.columnPos())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0, Integer.MAX_VALUE))
+                                .then(Commands.argument("amount", IntegerArgument.integer(0, Integer.MAX_VALUE))
                                         .executes(context -> addInhabitedTime(context, false))))));
 
         literalBuilder.then(Commands.literal("get")
@@ -58,7 +58,7 @@ public class InhabitorCommands {
         int toX = Math.max(from.x(), to.x());
         int toZ = Math.max(from.z(), to.z());
 
-        int amount = IntegerArgumentType.getInteger(context, "amount");
+        int amount = IntegerArgument.getInteger(context, "amount");
 
         int totalChunkCount = ((toX - fromX) + 1) * ((toZ - fromZ) + 1);
 
